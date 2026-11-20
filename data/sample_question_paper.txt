@@ -1,0 +1,40 @@
+EXAMLENS - SYNTHETIC COMPUTER SCIENCE QUESTION PAPER
+Authored demonstration content. Not a real Amity University examination paper.
+Instructions: Review all questions. The uneven coverage and out-of-syllabus items are intentional.
+
+Section A
+Q1. Define artificial intelligence. [2 marks]
+Q.2 List the characteristics of an intelligent agent. [2 marks]
+3. Explain breadth first search with an example. [5 marks]
+Question 4: Compare breadth first search and A star search. [5 marks]
+5(a) Design an expert system for diagnosing faults in a computer. [8 marks]
+(b) Justify the choice of knowledge representation for the expert system. [5 marks]
+6. Define machine learning. [2 marks]
+7. Explain the advantages of machine learning. [5 marks]
+8. Describe the main benefits of machine learning. [5 marks]
+9. Explain supervised learning with examples. [5 marks]
+10. Explain supervised learning with examples. [5 marks]
+11. Differentiate supervised learning and unsupervised learning. [5 marks]
+12. Calculate information gain for a decision tree split.
+Use a parent entropy of 1.0 and weighted child entropy of 0.6. [4 marks]
+13. Compare decision trees and random forests. [5 marks]
+14. Justify the selection of a classification algorithm for a small dataset. [6 marks]
+15. Design a machine learning pipeline for predicting student attendance. [8 marks]
+16. Define overfitting in machine learning. [2 marks]
+17. Explain how model evaluation detects overfitting. [5 marks]
+18. Implement a regression model using a simple numerical example. [6 marks]
+19. Evaluate the suitability of clustering for customer segmentation. [6 marks]
+20. Describe backpropagation in neural networks. [5 marks]
+21. List common activation functions in neural networks. [2 marks]
+22. Analyze classification errors using a confusion matrix. [5 marks]
+23. Propose a strategy for handling missing values in machine learning. [8 marks]
+24. Define a relational database. [2 marks]
+25. Explain normalization and functional dependencies. [5 marks]
+26. Write SQL queries to retrieve students with marks greater than 80. [5 marks]
+27. Evaluate the importance of ACID properties in database transactions. [6 marks]
+28. Explain the layers of the OSI model. [5 marks]
+29. Compare agile development and the waterfall software development lifecycle. [4 marks]
+30. Design a software testing strategy for an online examination portal. [5 marks]
+31. Describe metamorphosis in butterflies. [3 marks]
+32. Calculate the orbital period of Jupiter around the Sun. [4 marks]
+33. Explain the causes of volcanic eruptions.

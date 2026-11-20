@@ -1,0 +1,17 @@
+EXAMLENS - SYNTHETIC COMPUTER SCIENCE DEMONSTRATION SYLLABUS
+This is authored sample content, not an official university syllabus.
+
+Unit 1: Artificial Intelligence
+Topics: Artificial intelligence, intelligent agents, search algorithms, breadth first search, A star search, knowledge representation, expert systems, heuristic search.
+
+Unit 2: Machine Learning
+Topics: Machine learning, supervised learning, unsupervised learning, regression, classification, decision trees, information gain, random forests, model evaluation, overfitting, clustering, neural networks, backpropagation, activation functions.
+
+Unit 3: Database Management Systems
+Topics: Relational databases, SQL queries, normalization, functional dependencies, database transactions, ACID properties, indexing, query optimization.
+
+Unit 4: Computer Networks
+Topics: OSI model, TCP IP, network routing, subnetting, congestion control, network protocols, packet switching.
+
+Unit 5: Software Engineering
+Topics: Software development lifecycle, requirements engineering, software testing, agile development, software design, version control, software maintenance.

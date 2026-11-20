@@ -1,0 +1,91 @@
+text,label
+Define artificial intelligence.,Remember
+List the components of a computer network.,Remember
+Name three activation functions.,Remember
+State the ACID properties of a transaction.,Remember
+Identify the primary key in a relation.,Remember
+Recall the definition of software maintenance.,Remember
+Enumerate the layers of the OSI model.,Remember
+Label the parts of a decision tree.,Remember
+Define supervised machine learning.,Remember
+List common database data types.,Remember
+Name two version control systems.,Remember
+State the meaning of a foreign key.,Remember
+Identify the notation for a class in UML.,Remember
+Recall the purpose of an IP address.,Remember
+What is a database index?,Remember
+Explain how supervised learning works.,Understand
+Describe the stages of the software lifecycle.,Understand
+Summarize the purpose of database normalization.,Understand
+Illustrate the role of a network router.,Understand
+Interpret a simple entity relationship diagram.,Understand
+Discuss the concept of intelligent agents.,Understand
+Outline the process of requirements engineering.,Understand
+Explain why overfitting affects generalization.,Understand
+Describe the operation of breadth first search.,Understand
+Summarize the difference between data and information.,Understand
+Illustrate how packet switching transports data.,Understand
+Interpret the meaning of model precision.,Understand
+Discuss the purpose of unit testing.,Understand
+Outline the role of a transaction log.,Understand
+Explain the role of an activation function.,Understand
+Calculate information gain from the supplied entropy values.,Apply
+Compute the mean squared error for the given predictions.,Apply
+Solve the subnetting problem for the supplied IP range.,Apply
+Implement binary search on the provided sorted array.,Apply
+Demonstrate an SQL join on the supplied tables.,Apply
+Use a decision tree to classify the supplied record.,Apply
+Execute the given scheduling algorithm on the task list.,Apply
+Apply normalization rules to the supplied relation.,Apply
+Calculate the number of usable hosts in a subnet.,Apply
+Compute precision and recall from the confusion matrix.,Apply
+Solve the shortest path problem on the given graph.,Apply
+Implement a stack with the supplied interface.,Apply
+Demonstrate a database rollback using the given transactions.,Apply
+Use the provided regression equation to predict a value.,Apply
+Apply equivalence partitioning to the supplied input domain.,Apply
+Compare decision trees and random forests.,Analyze
+Contrast TCP and UDP for the supplied use cases.,Analyze
+Differentiate functional and nonfunctional requirements.,Analyze
+Analyze the causes of classification errors in the results.,Analyze
+Distinguish partial and transitive functional dependencies.,Analyze
+Examine the dependencies in the supplied database schema.,Analyze
+Compare breadth first search and depth first search.,Analyze
+Contrast supervised and unsupervised learning.,Analyze
+Differentiate verification and validation.,Analyze
+Analyze the bottlenecks in the supplied network topology.,Analyze
+Distinguish cohesion and coupling in the given design.,Analyze
+Examine the sources of data leakage in the pipeline.,Analyze
+Compare relational and document databases.,Analyze
+Analyze the relationship between test coverage and defects.,Analyze
+Differentiate deadlock and starvation using the scenarios.,Analyze
+Justify the selection of a classifier for imbalanced data.,Evaluate
+Evaluate the suitability of agile methods for a regulated project.,Evaluate
+Assess the reliability of the supplied network architecture.,Evaluate
+Critique the given database indexing strategy.,Evaluate
+Recommend a testing strategy and support your choice.,Evaluate
+Defend the choice of a relational database for banking.,Evaluate
+Judge whether the reported model evaluation is credible.,Evaluate
+Justify the use of cross validation in the experiment.,Evaluate
+Evaluate the tradeoffs of normalization for the given workload.,Evaluate
+Assess the security implications of the proposed routing policy.,Evaluate
+Critique the claims made from the small testing sample.,Evaluate
+Recommend a suitable lifecycle model with reasons.,Evaluate
+Defend the selected performance metric for fraud detection.,Evaluate
+Judge the quality of the supplied requirements specification.,Evaluate
+Evaluate whether the evidence supports deploying the model.,Evaluate
+Design a machine learning pipeline for attendance prediction.,Create
+Develop a database schema for a library system.,Create
+Construct a network topology for a new campus.,Create
+Propose a software architecture for an examination portal.,Create
+Formulate a plan for testing a new mobile application.,Create
+Create an expert system for troubleshooting computer faults.,Create
+Devise a strategy for monitoring model drift.,Create
+Design a normalized schema for a hospital.,Create
+Develop a search algorithm for the supplied new environment.,Create
+Construct a reusable framework for test automation.,Create
+Propose a new approach to resolve the described network failures.,Create
+Formulate an end to end solution for classifying support tickets.,Create
+Create a prototype workflow for requirements traceability.,Create
+Devise a data collection plan for a new prediction task.,Create
+Design an experiment to compare two software architectures.,Create
