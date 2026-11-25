@@ -22,7 +22,8 @@ st.set_page_config(page_title="ExamLens | Assessment intelligence", page_icon="ð
 logger = logging.getLogger(__name__)
 
 st.markdown("""<style>
-  .block-container {padding-top:2.2rem; padding-bottom:3rem; max-width:1500px;}
+  /* Leave room for Streamlit's fixed toolbar above the page label. */
+  .block-container {padding-top:5rem; padding-bottom:3rem; max-width:1500px;}
   h1,h2,h3 {letter-spacing:-.025em;}
   h1 {font-size:2.6rem !important;}
   [data-testid="stSidebar"] {background:#101F38;}
@@ -33,12 +34,12 @@ st.markdown("""<style>
   [data-testid="stMetric"] {background:white; border:1px solid #DFE7F3; border-radius:14px; padding:1.2rem;}
   [data-testid="stMetricLabel"] {font-size:.9rem; color:#52647D;}
   [data-testid="stMetricValue"] {color:#14243D; font-weight:650;}
-  .eyebrow {color:#2563EB; font-weight:700; letter-spacing:.13em; font-size:.78rem; margin-bottom:.5rem;}
+  .eyebrow {color:#2563EB; font-weight:700; letter-spacing:.13em; font-size:.78rem; line-height:1.5; margin-bottom:.5rem;}
   .intro {font-size:1.04rem; color:#52647D; max-width:800px; margin-bottom:1.5rem;}
   .local-badge {display:inline-block;background:#E8F5EF;color:#176644;padding:.35rem .7rem;border-radius:20px;font-size:.82rem;}
   [data-testid="stButton"] button {border-radius:9px; min-height:2.7rem;}
   [data-testid="stDownloadButton"] button {border-radius:9px;}
-  @media(max-width:700px) {.block-container{padding:1rem;} h1{font-size:2rem !important;}}
+  @media(max-width:700px) {.block-container{padding:5rem 1rem 3rem;} h1{font-size:2rem !important;}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -406,9 +407,6 @@ def main():
         st.caption("QUESTION PAPER INTELLIGENCE")
         st.divider()
         page = st.radio("Workspace", ["Dashboard", "Upload & Analyze", "Bloom Analysis", "Duplicate Detection", "Syllabus Coverage", "Reports & History"], label_visibility="collapsed", key="navigation")
-        st.divider()
-        st.caption("MCA COMPUTER SCIENCE\n\nAcademic prototype Â· Amity University")
-        st.caption("Local processing. No paid APIs.\n\nAutomated findings need teacher review.")
     analysis = st.session_state.get("analysis")
     if analysis and analysis.get("warnings"):
         with st.expander("Analysis method notices"):
