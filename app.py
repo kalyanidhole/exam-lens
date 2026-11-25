@@ -18,28 +18,15 @@ from core.review import correct_bloom, correct_mappings, review_pairs
 from core.report_generator import csv_report, json_report, pdf_report, question_rows
 from database.db import init_db, save_analysis, list_analyses, load_analysis
 
-st.set_page_config(page_title="ExamLens | Assessment intelligence", page_icon="🔎", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="ExamLens | Question Paper Analyzer", page_icon="🔎", layout="wide", initial_sidebar_state="expanded")
 logger = logging.getLogger(__name__)
 
 st.markdown("""<style>
+  [data-testid="stAppDeployButton"], [data-testid="stMainMenu"], #MainMenu {display:none !important;}
   /* Leave room for Streamlit's fixed toolbar above the page label. */
   .block-container {padding-top:5rem; padding-bottom:3rem; max-width:1500px;}
-  h1,h2,h3 {letter-spacing:-.025em;}
-  h1 {font-size:2.6rem !important;}
-  [data-testid="stSidebar"] {background:#101F38;}
-  [data-testid="stSidebar"] * {color:#F1F5FB;}
-  [data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {color:#B6C5DD;}
-  [data-testid="stSidebar"] [data-baseweb="radio"] {padding:.48rem 0;}
-  [data-testid="stSidebar"] hr {border-color:#30445F;}
-  [data-testid="stMetric"] {background:white; border:1px solid #DFE7F3; border-radius:14px; padding:1.2rem;}
-  [data-testid="stMetricLabel"] {font-size:.9rem; color:#52647D;}
-  [data-testid="stMetricValue"] {color:#14243D; font-weight:650;}
-  .eyebrow {color:#2563EB; font-weight:700; letter-spacing:.13em; font-size:.78rem; line-height:1.5; margin-bottom:.5rem;}
-  .intro {font-size:1.04rem; color:#52647D; max-width:800px; margin-bottom:1.5rem;}
-  .local-badge {display:inline-block;background:#E8F5EF;color:#176644;padding:.35rem .7rem;border-radius:20px;font-size:.82rem;}
-  [data-testid="stButton"] button {border-radius:9px; min-height:2.7rem;}
-  [data-testid="stDownloadButton"] button {border-radius:9px;}
-  @media(max-width:700px) {.block-container{padding:5rem 1rem 3rem;} h1{font-size:2rem !important;}}
+  [data-testid="stMetric"] {background:white; border:1px solid #DFE7F3; border-radius:8px; padding:1rem;}
+  @media(max-width:700px) {.block-container{padding:5rem 1rem 3rem;}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -80,10 +67,28 @@ def load_demo():
     st.success("Sample analysis saved. Explore the review pages or download a report.")
 
 
-def header(kicker, title, description):
-    st.markdown(f'<div class="eyebrow">{kicker}</div>', unsafe_allow_html=True)
+def header(title, description):
+    """Use the same simple heading on every page."""
     st.title(title)
-    st.markdown(f'<div class="intro">{description}</div>', unsafe_allow_html=True)
+    st.write(description)
+
+
+def questions_from_editor(frame):
+    """Keep existing IDs, assign IDs to added rows, and clean optional fields."""
+    questions = []
+    used_ids = set(frame["id"].dropna().astype(str))
+    for row in frame.to_dict("records"):
+        if pd.isna(row.get("id")) or not str(row.get("id", "")).strip():
+            next_id = 1
+            while f"Q{next_id:03d}" in used_ids:
+                next_id += 1
+            row["id"] = f"Q{next_id:03d}"
+            used_ids.add(row["id"])
+            row["original_text"] = str(row.get("text", ""))
+        row["marks"] = None if pd.isna(row.get("marks")) else row["marks"]
+        row["number"] = None if pd.isna(row.get("number")) else str(row["number"])
+        questions.append(row)
+    return validate_questions(questions)
 
 
 def bloom_chart(analysis):
@@ -108,23 +113,16 @@ def coverage_chart(analysis, marks=False):
 
 
 def dashboard(analysis):
-    header("ASSESSMENT INTELLIGENCE", "A clearer view of your question paper.",
-           "Inspect cognitive demand, spot repeated questions, and see how your assessment connects to the syllabus.")
+    header("Dashboard", "Check question types, repeated questions, and syllabus coverage.")
     if not analysis:
         with st.container(border=True):
-            st.subheader("Start with a paper. Finish with evidence.")
-            st.write("Upload your question paper and syllabus in Upload & Analyze, or explore a complete sample analysis.")
-            st.caption("The authored sample includes 34 questions, five units, deliberate repetition, uneven coverage and out-of-syllabus questions.")
+            st.subheader("Start an analysis")
+            st.write("Open Upload & Analyze to upload your question paper and syllabus, or try the sample below.")
+            st.caption("The sample has 34 questions and five units, including repeats and questions outside the syllabus.")
             if st.button("Explore sample analysis", type="primary", key="dashboard_demo"):
                 load_demo()
                 st.rerun()
-        c1, c2, c3 = st.columns(3)
-        for col, title, text in [(c1, "01 / Prepare", "Extract PDF, DOCX or TXT and correct the question preview."),
-                                 (c2, "02 / Review", "Inspect NLP findings and apply your teaching judgment."),
-                                 (c3, "03 / Share", "Keep a local history and export PDF, CSV and JSON reports.")]:
-            with col, st.container(border=True):
-                st.subheader(title)
-                st.write(text)
+        st.write("**Steps:** Upload documents → Check extracted text → Analyze → Review results → Download report")
         return
     summary = analysis["summary"]
     st.caption(f"Current paper: {analysis['document_name']} · Saved locally · {analysis['settings']['method'].upper()} matching")
@@ -135,17 +133,17 @@ def dashboard(analysis):
     cols[3].metric("Covered units", f"{summary['covered_units']} / {summary['total_units']}")
     left, right = st.columns(2)
     with left, st.container(border=True):
-        st.subheader("Cognitive demand")
-        st.caption("Bloom estimates describe cognitive demand. They do not measure student difficulty.")
+        st.subheader("Bloom levels")
+        st.caption("Estimated type of thinking required, not student difficulty.")
         bloom_chart(analysis)
     with right, st.container(border=True):
         st.subheader("Syllabus coverage")
-        st.caption("Mapped question count by unit; conceptual coverage needs teacher review.")
+        st.caption("Number of questions matched to each unit. Review the suggested matches.")
         coverage_chart(analysis)
     left, right = st.columns([1, 2])
     with left, st.container(border=True):
-        st.metric("Prototype quality heuristic", f"{summary['quality_score']} / 100")
-        st.caption(summary["score_label"])
+        st.metric("Quality score (prototype)", f"{summary['quality_score']} / 100")
+        st.caption("An estimate based on coverage, repetition, balance, and marks; not an official grade.")
         st.write(f"Known marks: {summary['total_marks'] if summary['total_marks'] is not None else 'Not available'}")
         st.write(f"Missing marks: {summary['missing_marks']} questions")
     with right, st.container(border=True):
@@ -160,7 +158,7 @@ def dashboard(analysis):
 
 
 def upload_page():
-    header("PREPARE & ANALYZE", "Bring your paper into focus.", "Upload both documents, review the extracted content, then run a local analysis.")
+    header("Upload & Analyze", "Upload your question paper and syllabus, check the extracted text, then analyze.")
     left, right = st.columns(2)
     with left:
         paper = st.file_uploader("Question paper", type=["pdf", "docx", "txt"], key="paper_upload")
@@ -191,10 +189,11 @@ def upload_page():
         return
     revision = st.session_state.draft_revision
     st.divider()
-    st.subheader("Review extracted questions")
+    st.subheader("1. Check the questions")
     st.caption(f"Editing draft: {draft['paper_name']} · {len(draft['questions'])} extracted questions. Add, edit or delete rows. IDs and original text are preserved; new rows receive IDs on analysis. Marks are optional.")
     frame = pd.DataFrame(draft["questions"])[["id", "number", "text", "marks", "original_text"]]
     edited = st.data_editor(frame, num_rows="dynamic", key=f"questions_{revision}", hide_index=True, width="stretch",
+                            column_order=["number", "text", "marks"],
                             disabled=["id", "original_text"],
                             column_config={"id": st.column_config.TextColumn("ID", width="small"),
                                            "number": "Paper number", "text": st.column_config.TextColumn("Question text", width="large", required=True),
@@ -202,7 +201,7 @@ def upload_page():
                                            "original_text": st.column_config.TextColumn("Original extraction", width="medium")})
     with st.expander("Original question paper text"):
         st.text(draft["paper_text"])
-    st.subheader("Review syllabus units and topics")
+    st.subheader("2. Check the syllabus")
     syllabus_text = st.text_area("Editable syllabus", draft["syllabus_text"], height=240, key=f"syllabus_text_{revision}")
     if st.button("Preview parsed units"):
         try:
@@ -210,33 +209,23 @@ def upload_page():
             st.dataframe(pd.DataFrame([{"Unit": u["title"], "Topics": ", ".join(u["topics"])} for u in units]), hide_index=True, width="stretch")
         except Exception as exc:
             show_error(exc)
-    st.subheader("Analysis settings")
-    method_label = st.radio("Question and syllabus matching", ["TF-IDF · offline baseline", "Semantic · MiniLM embeddings"], horizontal=True)
-    method = "tfidf" if method_label.startswith("TF-IDF") else "semantic"
-    allow_download = False
-    if method == "semantic":
-        allow_download = st.checkbox("Allow the first model download from Hugging Face (requires internet)", value=False)
-        st.caption("Only model files are downloaded. Your document text stays local. If unavailable, TF-IDF is used with its own default thresholds.")
-    c1, c2 = st.columns(2)
-    duplicate_threshold = c1.slider("Potential duplicate threshold", 0.1, 1.0, SIMILARITY_THRESHOLDS[method], 0.01, key=f"dup_{method}")
-    mapping_threshold = c2.slider("Minimum syllabus match", 0.01, 0.95, MAPPING_THRESHOLDS[method], 0.01, key=f"map_{method}")
-    use_ml = st.checkbox("Use the trained local Bloom classifier when available", value=False)
-    st.caption("Thresholds are starting values. Cosine scores are not confidence probabilities. No ML artifact means the verb baseline remains active.")
+    st.subheader("3. Run the analysis")
+    st.caption("The default uses Bloom verb rules and TF-IDF word matching. No model download is needed.")
+    with st.expander("Advanced settings (optional)"):
+        method_label = st.radio("Question and syllabus matching", ["TF-IDF · offline baseline", "Semantic · MiniLM embeddings"], horizontal=True)
+        method = "tfidf" if method_label.startswith("TF-IDF") else "semantic"
+        allow_download = False
+        if method == "semantic":
+            allow_download = st.checkbox("Allow the first model download from Hugging Face (requires internet)", value=False)
+            st.caption("Only model files are downloaded. Your documents stay local. TF-IDF is used if the model is unavailable.")
+        c1, c2 = st.columns(2)
+        duplicate_threshold = c1.slider("Potential duplicate threshold", 0.1, 1.0, SIMILARITY_THRESHOLDS[method], 0.01, key=f"dup_{method}")
+        mapping_threshold = c2.slider("Minimum syllabus match", 0.01, 0.95, MAPPING_THRESHOLDS[method], 0.01, key=f"map_{method}")
+        use_ml = st.checkbox("Use the trained local Bloom classifier when available", value=False)
+        st.caption("Higher thresholds require stronger matches. Similarity scores are not confidence probabilities. If no Bloom model is available, verb rules are used.")
     if st.button("Analyze & save locally", type="primary", width="stretch"):
         try:
-            questions, used = [], set(edited["id"].dropna().astype(str))
-            for row in edited.to_dict("records"):
-                if pd.isna(row.get("id")) or not str(row.get("id", "")).strip():
-                    next_id = 1
-                    while f"Q{next_id:03d}" in used:
-                        next_id += 1
-                    row["id"] = f"Q{next_id:03d}"
-                    used.add(row["id"])
-                    row["original_text"] = str(row.get("text", ""))
-                row["marks"] = None if pd.isna(row.get("marks")) else row["marks"]
-                row["number"] = None if pd.isna(row.get("number")) else str(row["number"])
-                questions.append(row)
-            questions = validate_questions(questions)
+            questions = questions_from_editor(edited)
             units = parse_syllabus(syllabus_text)
             progress = st.status("Running local analysis...", expanded=True)
             with progress:
@@ -256,24 +245,27 @@ def upload_page():
 
 
 def bloom_page(analysis):
-    header("COGNITIVE DEMAND", "Look beyond the action verb.", "Review preliminary Bloom estimates and correct them using the learning outcomes and question context.")
+    header("Bloom Analysis", "Check the estimated thinking level of each question. Edit a level and save your corrections.")
     bloom_chart(analysis)
     rows = question_rows(analysis)
     frame = pd.DataFrame([{"ID": r["question_id"], "Question": r["question"], "Bloom level": r["bloom_level"],
                            "Confidence indicator": r["bloom_confidence"], "Method": r["bloom_method"], "Rationale": r["bloom_rationale"]} for r in rows])
     with st.form(f"bloom_form_{analysis['id']}"):
         edited = st.data_editor(frame, hide_index=True, width="stretch", key=f"bloom_editor_{analysis['id']}_{analysis['updated_at']}",
+                                column_order=["ID", "Question", "Bloom level", "Confidence indicator", "Method"],
                                 disabled=["ID", "Question", "Confidence indicator", "Method", "Rationale"],
                                 column_config={"Bloom level": st.column_config.SelectboxColumn(options=BLOOM_LEVELS, required=True),
                                                "Question": st.column_config.TextColumn(width="large")})
         if st.form_submit_button("Apply & save Bloom corrections", type="primary"):
             store(correct_bloom(analysis, dict(zip(edited["ID"], edited["Bloom level"]))))
             st.rerun()
-    st.caption("Rule support is a qualitative cue. ML probabilities are uncalibrated. Original predictions remain in JSON and CSV for review.")
+    with st.expander("Why these levels were suggested"):
+        st.dataframe(frame[["ID", "Question", "Rationale"]], hide_index=True, width="stretch")
+        st.caption("Verb rules give an estimate. ML probabilities are uncalibrated. CSV and JSON retain original predictions.")
 
 
 def duplicates_page(analysis):
-    header("QUESTION SIMILARITY", "Review repetition in context.", "Similar wording can be intentional. Compare each candidate pair before confirming or dismissing it.")
+    header("Duplicate Detection", "Review similar questions and mark each pair as confirmed or dismissed.")
     settings = analysis["settings"]
     pair_method = settings.get("duplicate_method", settings["method"])
     st.caption(f"Current pair matching method: {pair_method.upper()} · Pairs are unique; questions are never compared with themselves.")
@@ -311,7 +303,7 @@ def duplicates_page(analysis):
                 statuses = {(r["A"], r["B"]): r["Review"] for r in edited.to_dict("records")}
                 store(review_pairs(analysis, statuses))
                 st.rerun()
-    st.subheader("Compare any two questions")
+    st.subheader("Compare two questions (optional)")
     ids = [q["id"] for q in analysis["questions"]]
     left, right = st.columns(2)
     a = left.selectbox("First question", ids)
@@ -329,7 +321,7 @@ def duplicates_page(analysis):
 
 
 def coverage_page(analysis):
-    header("SYLLABUS INTELLIGENCE", "See what the paper reaches.", "Mapping is evidence for review. Low matches stay unassigned until a teacher makes a decision.")
+    header("Syllabus Coverage", "See which units are covered. Correct a unit assignment or leave it unassigned for review.")
     cols = st.columns(3)
     cols[0].metric("Mapped questions", f"{analysis['summary']['mapped_percentage']}%")
     cols[1].metric("Covered units", f"{analysis['summary']['covered_percentage']}%")
@@ -349,6 +341,7 @@ def coverage_page(analysis):
                            "Original topic": m["matched_topic"], "Teacher corrected": m["corrected"]} for m in analysis["mappings"]])
     with st.form(f"coverage_form_{analysis['id']}"):
         edited = st.data_editor(frame, hide_index=True, width="stretch", key=f"coverage_{analysis['id']}_{analysis['updated_at']}",
+                                column_order=["ID", "Question", "Unit", "Original match score"],
                                 disabled=["ID", "Question", "Original match score", "Original topic", "Teacher corrected"],
                                 column_config={"Unit": st.column_config.SelectboxColumn(options=options, required=True),
                                                "Question": st.column_config.TextColumn(width="large"),
@@ -360,10 +353,12 @@ def coverage_page(analysis):
         for unit in analysis["units"]:
             st.write(f"**{unit['id']} · {unit['title']}**")
             st.write(", ".join(unit["topics"]))
+    with st.expander("Mapping details"):
+        st.dataframe(frame, hide_index=True, width="stretch")
 
 
 def reports_page(analysis):
-    header("REPORTS & HISTORY", "Keep the evidence. Share the findings.", "Saved analyses survive restarts. Exports include the latest applied teacher corrections.")
+    header("Reports & History", "Download your results or open an earlier analysis. Reports include your saved corrections.")
     if analysis:
         st.subheader("Export current analysis")
         st.write(analysis["document_name"])
@@ -404,7 +399,7 @@ def main():
         st.stop()
     with st.sidebar:
         st.markdown("## 🔎 ExamLens")
-        st.caption("QUESTION PAPER INTELLIGENCE")
+        st.caption("Question Paper Analyzer")
         st.divider()
         page = st.radio("Workspace", ["Dashboard", "Upload & Analyze", "Bloom Analysis", "Duplicate Detection", "Syllabus Coverage", "Reports & History"], label_visibility="collapsed", key="navigation")
     analysis = st.session_state.get("analysis")
@@ -430,7 +425,7 @@ def main():
     except Exception as exc:
         show_error(exc)
     st.divider()
-    st.caption("ExamLens · Evidence for better assessment decisions · Prototype heuristic, human judgment")
+    st.caption("ExamLens · Question Paper Analyzer")
 
 
 if __name__ == "__main__":

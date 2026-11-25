@@ -1,124 +1,73 @@
-# Architecture
+# How ExamLens works
 
-ExamLens uses independently testable Python services around a single JSON-serializable analysis record. Streamlit coordinates user input and review. There is no external inference API and no cloud database.
+ExamLens has a Streamlit interface, small Python analysis modules, and a local
+SQLite database. There is no external inference API or cloud database.
+
+## Main flow
 
 ```mermaid
 flowchart TD
-    A[Teacher uploads PDF / DOCX / TXT] --> B[Validate type, size and extracted text]
-    B --> C[PyMuPDF / python-docx / UTF-8 decoder]
-    C --> D[Question parser and unit/topic parser]
-    D --> E[Editable question and syllabus preview]
-    E --> F[Analysis pipeline]
-    F --> G[Bloom verb rules or local supervised model]
-    F --> H[TF-IDF or cached MiniLM embeddings]
-    H --> I[Unique candidate pairs]
-    H --> J[Thresholded unit/topic mappings]
-    G --> K[Shared analysis record]
-    I --> K
-    J --> K
-    K --> L[Raw metrics and heuristic checklist]
-    L --> M[Dashboard and teacher review]
-    M --> N[Corrections retain original predictions]
-    N --> L
-    N --> O[Transactional SQLite save]
-    O --> P[History reload]
-    P --> M
-    L --> Q[PDF / CSV / JSON exports]
+    A[Upload question paper and syllabus] --> B[Extract and edit text]
+    B --> C[Analyze questions]
+    C --> D[Bloom levels]
+    C --> E[Similar question pairs]
+    C --> F[Syllabus unit matches]
+    D --> G[Dashboard and teacher corrections]
+    E --> G
+    F --> G
+    G --> H[Save in SQLite]
+    H --> I[Reopen history or export PDF / CSV / JSON]
 ```
 
-## Module boundaries
+## Files to understand
 
-- `document_parser` accepts bytes and a filename and returns bounded normalized text or an actionable `DocumentError`.
-- `question_extractor` preserves original extracted blocks and produces editable question text, IDs, paper numbers, normalized text and optional marks. Questions are validated again after edits.
-- `bloom_classifier` returns the current/initial level, rationale, method, qualitative support or an uncalibrated learned probability, and correction status.
-- `similarity_engine` owns the chosen backend, lazy model loading, bounded embedding cache, pair generation and visible fallback warning. Its resource is shared with `st.cache_resource`. An internal lock protects the embedding cache across reruns.
-- `syllabus_mapper` parses units and topics, compares questions against unit titles, topics and combined descriptions, and keeps the best match above the configured threshold. Otherwise, assignment is null.
-- `pipeline` builds the analysis record and `refresh_summary` regenerates metrics from current values. If semantic encoding fails during a run, pairs/mappings are recomputed using consistent TF-IDF defaults.
-- `review` deep-copies the result, applies validated corrections and refreshes metrics. A failed save does not replace the displayed result.
-- `quality_analyzer` derives counts, marks, distributions, checklist and score components. Default weights live in `config.py`.
-- `db` uses six related tables. Core identifiers and links are relational; each row's JSON payload retains all NLP rationale and prediction provenance without introducing a complex ORM.
-- `report_generator` produces reports from that same corrected representation. No independently fabricated chart or report data exists.
+| File | Responsibility |
+|---|---|
+| `app.py` | Display pages, collect input, and call the Python functions |
+| `config.py` | Store paths, limits, thresholds, and quality-score weights |
+| `core/document_parser.py` | Validate and read PDF, DOCX, and TXT files |
+| `core/question_extractor.py` | Recognize numbered questions, subquestions, and marks |
+| `core/bloom_classifier.py` | Estimate Bloom levels using rules or an optional trained model |
+| `core/similarity_engine.py` | Compare text using TF-IDF or optional MiniLM embeddings |
+| `core/syllabus_mapper.py` | Parse units/topics and match questions above a threshold |
+| `core/quality_analyzer.py` | Calculate counts, distributions, observations, and the score |
+| `core/pipeline.py` | Combine the analysis steps into one result |
+| `core/review.py` | Apply teacher corrections and recalculate the summary |
+| `database/db.py` | Create tables, save analyses, and load history |
+| `core/report_generator.py` | Export the current analysis |
+| `ml/train_model.py` | Train and evaluate the optional Bloom classifier |
 
-## SQLite relationships
+## One analysis result
 
-```mermaid
-erDiagram
-    SESSIONS ||--o{ QUESTIONS : contains
-    SESSIONS ||--o{ SYLLABUS_UNITS : contains
-    QUESTIONS ||--|| CLASSIFICATIONS : has
-    QUESTIONS ||--|| MAPPINGS : has
-    SYLLABUS_UNITS o|--o{ MAPPINGS : assigned_to
-    QUESTIONS ||--o{ SIMILAR_PAIRS : question_a
-    QUESTIONS ||--o{ SIMILAR_PAIRS : question_b
-    SESSIONS {
-        text id PK
-        text document_name
-        text created_at
-        text updated_at
-        text metadata
-        text summary
-    }
-    QUESTIONS {
-        text session_id PK,FK
-        text id PK
-        integer position
-        text payload
-    }
-    SYLLABUS_UNITS {
-        text session_id PK,FK
-        text id PK
-        integer position
-        text payload
-    }
-    CLASSIFICATIONS {
-        text session_id PK,FK
-        text question_id PK,FK
-        text payload
-    }
-    MAPPINGS {
-        text session_id PK,FK
-        text question_id PK,FK
-        text unit_id FK
-        text payload
-    }
-    SIMILAR_PAIRS {
-        text session_id PK,FK
-        text question_a PK,FK
-        text question_b PK,FK
-        integer position
-        text payload
-    }
-```
+`run_analysis()` returns a dictionary containing question/unit lists, Bloom
+classifications, similar pairs, unit mappings, settings, warnings, summary counts,
+a session ID, and timestamps. The interface, database, and reports share this
+result so corrections appear consistently everywhere.
 
-Schema creation is idempotent. Each save inserts/updates the session and replaces dependent rows inside one transaction. Unit and question links use composite foreign keys to prevent cross-session references. Unknown unit references cause rollback. Connections are short-lived and foreign keys are explicitly enabled. Uploaded filenames are stored only as display metadata, never interpolated into paths or SQL values.
+A weak syllabus match has no assigned unit. Similar pairs start as pending
+review; the teacher can confirm or dismiss them. Original text and predictions
+are retained beside corrections. Original scores describe machine predictions,
+not teacher confidence.
 
-## Analysis representation and correction flow
+## Database
 
-The result includes `schema_version`, UUID, UTC timestamps, document names, question/unit lists, classifications, candidate pairs with review states, mappings, actual/requested methods, thresholds, warnings and summary. Original text remains alongside edits. `predicted_level` and `predicted_unit_id` preserve machine predictions. Teacher changes alter current values and set `corrected`; the original probability, match score and topic remain machine provenance.
+There are six tables: `sessions`, `questions`, `syllabus_units`, `classifications`,
+`similar_pairs`, and `mappings`. Each analysis has a session ID linking its rows.
+Question/unit links use foreign keys. Detailed records are stored in JSON payload
+columns, while IDs and relationships are stored in ordinary columns.
 
-```mermaid
-sequenceDiagram
-    participant T as Teacher
-    participant U as Streamlit
-    participant R as Review service
-    participant Q as Quality analyzer
-    participant D as SQLite
-    participant X as Exporter
-    T->>U: Edit level / unit / pair state and Apply & save
-    U->>R: Validated corrections
-    R->>Q: Current corrected result
-    Q-->>R: Recomputed summary
-    R-->>U: Updated result with original predictions
-    U->>D: Atomic save
-    D-->>U: Commit succeeded
-    U->>U: Replace session-state result
-    T->>U: Download report
-    U->>X: Same corrected result
-    X-->>T: PDF / CSV / JSON
-```
+Saving is a transaction: all related changes succeed together or roll back.
+Queries use parameters for user values. History loads the same result structure.
+No raw uploaded documents are saved.
 
-## Resource and privacy decisions
+## Defaults and optional features
 
-Default processing is offline TF-IDF. Optional MiniLM loads only on a semantic request and uses CPU. Model files may be downloaded with explicit UI opt-in; question text is not sent to Hugging Face. The in-memory embedding cache holds at most approximately 1,500 distinct texts before clearing. Pairwise work is bounded at 200 questions (19,900 unique pairs). Input limits constrain parser/matrix memory; no measured latency guarantee is made.
+The default uses verb rules and TF-IDF. Advanced settings expose the trained
+Bloom model, semantic matching, and thresholds. MiniLM is loaded only when needed,
+runs on CPU, and falls back to TF-IDF with a warning if unavailable. The model
+resource and embeddings are cached to avoid repeated work. Streamlit also caches
+exports. Expensive comparisons are limited to 200 questions.
 
-Streamlit's export cache is bounded to eight entries. Uploaded files are never persisted as raw bytes. The SQLite database and reports contain extracted content and should remain within the local teacher's workspace. Version one has no schema migration framework, concurrent multiuser administration or historical correction-event log; it preserves current values and original predictions.
+All processing is local. An explicit first model download obtains public files;
+it does not send uploaded text to an external AI service. This is a single-user
+prototype without authentication, cloud administration, or database migrations.

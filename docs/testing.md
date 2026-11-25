@@ -1,5 +1,24 @@
 # Testing and verification
 
+## Simplified interface verification — 25 November 2026
+
+The interface now uses plain page titles, a three-step preparation flow, fewer
+initial table columns, and an optional advanced-settings section. The analysis
+algorithms, database schema, corrections, and export formats remain available.
+
+- Source compilation and `git diff --check` passed.
+- Default `python -m pytest -q`: **59 passed, 1 skipped**.
+- UI tests cover all six pages, default TF-IDF analysis, saved corrections,
+  report generation, and history reopening. Additional checks verify that editing,
+  adding, and deleting questions retains unique IDs and original text when
+  internal columns are hidden, and that the optional Bloom-model setting is used.
+- A separate offline Streamlit AppTest selected real cached MiniLM and the
+  trained Bloom classifier through Advanced settings, analyzed all 34 sample
+  questions, found two candidate pairs, and opened Reports & History successfully.
+  Its database was temporary; existing saved analyses were not changed.
+- Browser appearance was not visually verified during this update. The checks
+  above execute Streamlit widgets and Python code rather than a browser renderer.
+
 ## Reproduce
 
 ```bash
