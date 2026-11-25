@@ -42,6 +42,9 @@ python -m streamlit run app.py
 No API key, GPU, login, or database server is needed. The project directory must
 be writable. SQLite tables are created automatically.
 
+History and PDF reports display dates as `DD MM YYYY` with local 12-hour time
+(India). The display timezone is set by `DISPLAY_TIMEZONE` in `config.py`.
+
 ## Five-minute demonstration
 
 1. Open **Dashboard** to see the starting instructions.

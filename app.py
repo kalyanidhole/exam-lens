@@ -17,6 +17,7 @@ from core.pipeline import run_analysis, refresh_summary
 from core.review import correct_bloom, correct_mappings, review_pairs
 from core.report_generator import csv_report, json_report, pdf_report, question_rows
 from database.db import init_db, save_analysis, list_analyses, load_analysis
+from utils.helpers import format_local_datetime
 
 st.set_page_config(page_title="ExamLens | Question Paper Analyzer", page_icon="🔎", layout="wide", initial_sidebar_state="expanded")
 logger = logging.getLogger(__name__)
@@ -356,11 +357,11 @@ def reports_page(analysis):
     if not history:
         st.info("Your first analysis will appear here after it is saved.")
         return
-    st.dataframe(pd.DataFrame([{"Paper": h["document_name"], "Created (UTC)": h["created_at"],
-                                "Last saved (UTC)": h["updated_at"], "Questions": h["summary"]["total_questions"],
+    st.dataframe(pd.DataFrame([{"Paper": h["document_name"], "Created": format_local_datetime(h["created_at"]),
+                                "Last saved": format_local_datetime(h["updated_at"]), "Questions": h["summary"]["total_questions"],
                                 "Mapped (%)": h["summary"]["mapped_percentage"]} for h in history]), hide_index=True, width="stretch")
     ids = [h["id"] for h in history]
-    labels = {h["id"]: f"{h['document_name']} · {h['created_at']} · {h['id'][:8]}" for h in history}
+    labels = {h["id"]: f"{h['document_name']} · {format_local_datetime(h['created_at'])} · {h['id'][:8]}" for h in history}
     selected = st.selectbox("Analysis to reopen", ids, format_func=lambda x: labels[x])
     if st.button("Open saved analysis", type="primary"):
         reopened = load_analysis(selected)

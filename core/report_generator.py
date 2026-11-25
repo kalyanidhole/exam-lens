@@ -11,6 +11,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether
 from core.pipeline import refresh_summary
+from utils.helpers import format_local_datetime
 
 
 def question_rows(analysis: dict) -> list[dict]:
@@ -103,7 +104,7 @@ def pdf_report(analysis: dict) -> bytes:
     story.extend([para("ExamLens", "Title"), para("Question Paper Quality & Syllabus Coverage Analysis", "Heading2"),
                   para("Academic demonstration | MCA Computer Science | Amity University", "Small"),
                   para(f"Question paper: {analysis['document_name']}"), para(f"Syllabus: {analysis['syllabus_name']}"),
-                  para(f"Analysis date (UTC): {analysis['created_at']} | Last updated (UTC): {analysis['updated_at']}", "Small")])
+                  para(f"Analysis date: {format_local_datetime(analysis['created_at'])} | Last updated: {format_local_datetime(analysis['updated_at'])}", "Small")])
     heading("Executive summary")
     story.append(para(f"Analyzed {summary['total_questions']} questions. {summary['mapped_percentage']}% are mapped to a syllabus unit; "
                       f"{summary['covered_units']} of {summary['total_units']} units have a mapped question. "

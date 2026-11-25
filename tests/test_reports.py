@@ -7,6 +7,7 @@ from core.review import correct_bloom, correct_mappings
 
 
 def test_exports_and_teacher_corrections(analysis):
+    analysis["created_at"] = "2026-11-25T18:45:00+00:00"
     result = correct_mappings(correct_bloom(analysis, {"Q001": "Create"}), {"Q001": "U05"})
     rows = list(csv.DictReader(StringIO(csv_report(result).decode("utf-8-sig"))))
     assert len(rows) == 34
@@ -21,6 +22,8 @@ def test_exports_and_teacher_corrections(analysis):
         assert "Q001 | Create | Software Engineering" in text
         assert "Unassigned questions" in text
         assert "not validated" in text
+        assert "Analysis date: 26 11 2026, 12:15 AM" in text
+        assert "(UTC)" not in text
 
 
 def test_report_long_text_and_untrusted_markup(analysis):

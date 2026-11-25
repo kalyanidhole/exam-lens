@@ -2,6 +2,8 @@
 import re
 import unicodedata
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+from config import DISPLAY_TIMEZONE
 
 
 def normalize_text(text: str) -> str:
@@ -24,3 +26,16 @@ def lexical_tokens(text: str) -> list[str]:
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def format_local_datetime(value: str | None) -> str:
+    """Display saved timestamps as DD MM YYYY and local 12-hour time."""
+    if not value:
+        return "-"
+    try:
+        timestamp = datetime.fromisoformat(value)
+    except ValueError:
+        return "-"
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    return timestamp.astimezone(ZoneInfo(DISPLAY_TIMEZONE)).strftime("%d %m %Y, %I:%M %p")

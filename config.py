@@ -2,6 +2,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+DISPLAY_TIMEZONE = "Asia/Kolkata"
 DB_PATH = ROOT / "database" / "examlens.sqlite3"
 MODEL_PATH = ROOT / "ml" / "models" / "bloom.joblib"
 MAX_FILE_BYTES = 10 * 1024 * 1024

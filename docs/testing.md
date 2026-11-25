@@ -3,7 +3,10 @@
 ## Current verification — 25 November 2026
 
 - Source compilation and `git diff --check` passed.
-- `python -m pytest -q`: **59 passed**, with no optional model test skipped.
+- `python -m pytest -q`: **66 passed**, with no optional model test skipped.
+- History and PDF dates use `DD MM YYYY` and local 12-hour time. Tests cover
+  timezone conversion, midnight date changes, legacy timestamps and missing values.
+  The updated PDF date line was rendered and inspected.
 - The application now uses local TF-IDF matching. The pretrained model loader,
   download script, matching selector, download checkbox, optional dependency file,
   and model-dependent integration test have been removed.
