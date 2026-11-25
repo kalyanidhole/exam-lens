@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-import core.similarity_engine as similarity
 from core.question_extractor import extract_questions
 from core.similarity_engine import SimilarityEngine
 
@@ -15,13 +14,10 @@ def test_unique_pairs_sorted_no_self():
     assert [p["score"] for p in pairs] == sorted([p["score"] for p in pairs], reverse=True)
 
 
-def test_fallback(monkeypatch):
-    def unavailable(*args):
-        raise OSError("offline")
-    monkeypatch.setattr(similarity, "load_embedding_model", unavailable)
+def test_legacy_method_uses_local_tfidf():
     engine = SimilarityEngine("semantic")
     assert engine.method == "tfidf"
-    assert "fallback" in engine.warning
+    assert "New comparisons use local TF-IDF" in engine.warning
     assert engine.matrix(["Define AI", "Define AI"])[0, 1] == pytest.approx(1)
 
 
@@ -32,24 +28,15 @@ def test_empty_vocabulary_and_single_question():
     assert engine.find_duplicates(extract_questions("1. Define AI")) == []
 
 
-def test_embedding_cache_and_encoding_fallback():
-    class Encoder:
-        calls = 0
-        def encode(self, texts, **kwargs):
-            self.calls += 1
-            return np.array([[1., len(t) / 100] for t in texts])
-    encoder = Encoder()
-    engine = SimilarityEngine("semantic", model=encoder)
-    first = engine.matrix(["Explain AI", "Define AI"])
-    assert first.shape == (2, 2)
-    engine.matrix(["Define AI", "Explain AI"])
-    assert encoder.calls == 1
-    class Broken:
-        def encode(self, *args, **kwargs):
-            raise RuntimeError("failed")
-    engine = SimilarityEngine("semantic", model=Broken())
-    assert engine.matrix(["AI basics", "AI basics"])[0, 1] == pytest.approx(1)
-    assert engine.method == "tfidf"
+def test_lexical_matrix_is_symmetric_and_cross_comparison_matches():
+    engine = SimilarityEngine()
+    texts = ["Explain machine learning", "Explain machine learning", "Describe butterfly wings"]
+    scores = engine.matrix(texts)
+    assert np.allclose(scores, scores.T)
+    assert np.allclose(np.diag(scores), 1)
+    assert scores[0, 1] == pytest.approx(1)
+    assert scores[0, 2] == pytest.approx(0)
+    assert engine.matrix(texts[:1], texts[1:])[0, 0] == pytest.approx(1)
 
 
 def test_threshold_bounds(sample_questions):
@@ -57,13 +44,6 @@ def test_threshold_bounds(sample_questions):
         SimilarityEngine().find_duplicates(sample_questions, 2)
 
 
-def test_cache_eviction_keeps_current_request():
-    class Encoder:
-        def encode(self, texts, **kwargs):
-            return np.ones((len(texts), 3))
-    engine = SimilarityEngine("semantic", model=Encoder())
-    engine._cache = {f"text {i}": np.ones(3) for i in range(1500)}
-    matrix = engine.matrix(["text 1", "new text"])
-    assert engine.method == "semantic"
-    assert matrix.shape == (2, 2)
-    assert len(engine._cache) == 2
+def test_unsupported_method_is_rejected():
+    with pytest.raises(ValueError, match="Only TF-IDF"):
+        SimilarityEngine("unknown")

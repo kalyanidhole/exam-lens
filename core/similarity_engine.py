@@ -1,63 +1,29 @@
-"""Lexical/semantic cosine similarity with explicit, observable fallback."""
-from functools import lru_cache
-from threading import Lock
+"""Local TF-IDF cosine similarity and exact duplicate detection."""
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer, ENGLISH_STOP_WORDS
 from sklearn.metrics.pairwise import cosine_similarity
-from config import EMBEDDING_MODEL, MAX_QUESTIONS, SIMILARITY_THRESHOLDS
+from config import MAX_QUESTIONS, SIMILARITY_THRESHOLDS
 from utils.helpers import comparison_text, lexical_tokens
 
 LEXICAL_STOP_WORDS = sorted({token for word in ENGLISH_STOP_WORDS for token in lexical_tokens(word)})
 
 
-@lru_cache(maxsize=2)
-def load_embedding_model(allow_download: bool = False):
-    from sentence_transformers import SentenceTransformer
-    return SentenceTransformer(EMBEDDING_MODEL, device="cpu", local_files_only=not allow_download,
-                               trust_remote_code=False)
-
-
 class SimilarityEngine:
-    def __init__(self, method: str = "tfidf", allow_download: bool = False, model=None):
+    def __init__(self, method: str = "tfidf"):
+        # Older saved sessions may still record the removed matching method.
         if method not in {"tfidf", "semantic"}:
-            raise ValueError("Similarity method must be tfidf or semantic.")
+            raise ValueError("Only TF-IDF matching is supported.")
         self.requested_method = method
-        self.method = method
+        self.method = "tfidf"
         self.warning = None
-        self.model = model
-        self._cache = {}
-        self._lock = Lock()
-        if method == "semantic" and self.model is None:
-            try:
-                self.model = load_embedding_model(allow_download)
-            except Exception:
-                self.method = "tfidf"
-                self.warning = ("Semantic model unavailable. TF-IDF fallback is active. Install requirements-semantic.txt "
-                                "and enable model download once with internet access, or pre-cache all-MiniLM-L6-v2.")
-
-    def embeddings(self, texts: list[str]) -> np.ndarray:
-        with self._lock:
-            if len(self._cache) + len(texts) > 1500:
-                self._cache.clear()
-            missing = list(dict.fromkeys(t for t in texts if t not in self._cache))
-            if missing:
-                vectors = self.model.encode(missing, normalize_embeddings=True, show_progress_bar=False)
-                self._cache.update(zip(missing, vectors))
-            return np.asarray([self._cache[t] for t in texts])
+        if method != "tfidf":
+            self.warning = "This saved analysis used a removed matching method. New comparisons use local TF-IDF."
 
     def matrix(self, left: list[str], right: list[str] | None = None) -> np.ndarray:
         same = right is None
         right = left if same else right
         if not left or not right:
             return np.zeros((len(left), len(right)))
-        if self.method == "semantic":
-            try:
-                a = self.embeddings(left)
-                b = a if same else self.embeddings(right)
-                return np.clip(cosine_similarity(a, b), 0, 1)
-            except Exception:
-                self.method = "tfidf"
-                self.warning = "Semantic encoding failed; analysis used the TF-IDF fallback."
         try:
             corpus = left if same else left + right
             vectors = TfidfVectorizer(tokenizer=lexical_tokens, token_pattern=None, lowercase=False,

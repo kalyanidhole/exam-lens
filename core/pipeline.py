@@ -13,21 +13,14 @@ def run_analysis(questions, units, document_name="Question paper", syllabus_name
                  engine=None, use_ml=False, duplicate_threshold=None, mapping_threshold=None):
     questions = validate_questions(questions)
     engine = engine or SimilarityEngine()
-    # Resolve any encoding fallback before applying method-specific thresholds.
-    engine.matrix([q["text"] for q in questions[:1]])
+    # Use current defaults when reprocessing an older saved matching method.
     if engine.requested_method != engine.method:
         duplicate_threshold = mapping_threshold = None
     duplicate_threshold = SIMILARITY_THRESHOLDS[engine.method] if duplicate_threshold is None else duplicate_threshold
     mapping_threshold = MAPPING_THRESHOLDS[engine.method] if mapping_threshold is None else mapping_threshold
-    initial_method = engine.method
     classifications, warnings = classify_questions(questions, use_ml)
     pairs = engine.find_duplicates(questions, duplicate_threshold)
     mappings = map_questions(questions, units, engine, mapping_threshold)
-    if initial_method != engine.method:
-        duplicate_threshold = SIMILARITY_THRESHOLDS[engine.method]
-        mapping_threshold = MAPPING_THRESHOLDS[engine.method]
-        pairs = engine.find_duplicates(questions, duplicate_threshold)
-        mappings = map_questions(questions, units, engine, mapping_threshold)
     if engine.warning:
         warnings.append(engine.warning)
     analysis = {"schema_version": 1, "id": str(uuid4()), "created_at": utc_now(), "updated_at": utc_now(),

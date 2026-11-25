@@ -31,9 +31,9 @@ st.markdown("""<style>
 
 
 @st.cache_resource(show_spinner=False)
-def get_engine(method: str, allow_download: bool = False):
-    """Share one model/embedding cache across Streamlit reruns."""
-    return SimilarityEngine(method, allow_download)
+def get_engine(method: str = "tfidf"):
+    """Share the local text-matching engine across Streamlit reruns."""
+    return SimilarityEngine(method)
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -56,15 +56,6 @@ def store(analysis):
     """Only replace the displayed result after persistence succeeds."""
     save_analysis(analysis)
     st.session_state.analysis = analysis
-
-
-def load_demo():
-    paper = ROOT / "data/sample_question_paper.txt"
-    syllabus = ROOT / "data/sample_syllabus.txt"
-    with st.spinner("Analyzing the bundled sample locally..."):
-        analysis = run_analysis(extract_questions(paper.read_text()), parse_syllabus(syllabus.read_text()), paper.name, syllabus.name)
-        store(analysis)
-    st.success("Sample analysis saved. Explore the review pages or download a report.")
 
 
 def header(title, description):
@@ -117,11 +108,7 @@ def dashboard(analysis):
     if not analysis:
         with st.container(border=True):
             st.subheader("Start an analysis")
-            st.write("Open Upload & Analyze to upload your question paper and syllabus, or try the sample below.")
-            st.caption("The sample has 34 questions and five units, including repeats and questions outside the syllabus.")
-            if st.button("Explore sample analysis", type="primary", key="dashboard_demo"):
-                load_demo()
-                st.rerun()
+            st.write("Open Upload & Analyze to upload your question paper and syllabus.")
         st.write("**Steps:** Upload documents → Check extracted text → Analyze → Review results → Download report")
         return
     summary = analysis["summary"]
@@ -210,17 +197,11 @@ def upload_page():
         except Exception as exc:
             show_error(exc)
     st.subheader("3. Run the analysis")
-    st.caption("The default uses Bloom verb rules and TF-IDF word matching. No model download is needed.")
+    st.caption("Uses local TF-IDF word matching and Bloom verb rules. No model download is needed.")
     with st.expander("Advanced settings (optional)"):
-        method_label = st.radio("Question and syllabus matching", ["TF-IDF · offline baseline", "Semantic · MiniLM embeddings"], horizontal=True)
-        method = "tfidf" if method_label.startswith("TF-IDF") else "semantic"
-        allow_download = False
-        if method == "semantic":
-            allow_download = st.checkbox("Allow the first model download from Hugging Face (requires internet)", value=False)
-            st.caption("Only model files are downloaded. Your documents stay local. TF-IDF is used if the model is unavailable.")
         c1, c2 = st.columns(2)
-        duplicate_threshold = c1.slider("Potential duplicate threshold", 0.1, 1.0, SIMILARITY_THRESHOLDS[method], 0.01, key=f"dup_{method}")
-        mapping_threshold = c2.slider("Minimum syllabus match", 0.01, 0.95, MAPPING_THRESHOLDS[method], 0.01, key=f"map_{method}")
+        duplicate_threshold = c1.slider("Potential duplicate threshold", 0.1, 1.0, SIMILARITY_THRESHOLDS["tfidf"], 0.01, key="dup_tfidf")
+        mapping_threshold = c2.slider("Minimum syllabus match", 0.01, 0.95, MAPPING_THRESHOLDS["tfidf"], 0.01, key="map_tfidf")
         use_ml = st.checkbox("Use the trained local Bloom classifier when available", value=False)
         st.caption("Higher thresholds require stronger matches. Similarity scores are not confidence probabilities. If no Bloom model is available, verb rules are used.")
     if st.button("Analyze & save locally", type="primary", width="stretch"):
@@ -230,10 +211,9 @@ def upload_page():
             progress = st.status("Running local analysis...", expanded=True)
             with progress:
                 st.write("Preparing matching engine and Bloom classification...")
-                engine = get_engine(method, allow_download)
-                fallback = engine.method != method
+                engine = get_engine()
                 analysis = run_analysis(questions, units, draft["paper_name"], draft["syllabus_name"], engine, use_ml,
-                                        None if fallback else duplicate_threshold, None if fallback else mapping_threshold)
+                                        duplicate_threshold, mapping_threshold)
                 st.write("Saving questions, predictions and metrics to SQLite...")
                 store(analysis)
                 progress.update(label="Analysis saved. Open Dashboard or a review page.", state="complete", expanded=False)
@@ -288,7 +268,7 @@ def duplicates_page(analysis):
         store(refresh_summary(result))
         st.rerun()
     if not analysis["pairs"]:
-        st.info("No pairs meet this threshold. Lower it to review more candidates. No match does not establish semantic uniqueness.")
+        st.info("No pairs meet this threshold. Lower it to review more candidates. Different wording can still express the same idea.")
     else:
         by_id = {q["id"]: q["text"] for q in analysis["questions"]}
         frame = pd.DataFrame([{"A": p["question_a"], "Question A": by_id[p["question_a"]], "B": p["question_b"],
@@ -415,7 +395,7 @@ def main():
         elif page == "Reports & History":
             reports_page(analysis)
         elif not analysis:
-            st.info("Load the sample from Dashboard or create an analysis in Upload & Analyze first.")
+            st.info("Create an analysis in Upload & Analyze first.")
         elif page == "Bloom Analysis":
             bloom_page(analysis)
         elif page == "Duplicate Detection":

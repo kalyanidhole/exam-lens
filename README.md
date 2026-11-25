@@ -44,8 +44,8 @@ be writable. SQLite tables are created automatically.
 
 ## Five-minute demonstration
 
-1. Open **Dashboard → Explore sample analysis** to see working results immediately.
-2. Open **Upload & Analyze** for the full workflow. Upload both documents and click
+1. Open **Dashboard** to see the starting instructions.
+2. Open **Upload & Analyze**. Upload both documents and click
    **Extract uploaded documents**, or click **Prepare sample documents**.
 3. Check the questions and syllabus. Keep the default settings and click
    **Analyze & save locally**.
@@ -82,40 +82,29 @@ Start learning with `app.py` → `core/pipeline.py` → the analysis modules →
 [architecture](docs/architecture.md) for the data flow and
 [project synopsis](docs/project_synopsis.md) for submission material.
 
-## Optional AI features
+## Optional local Bloom classifier
 
-The normal workflow uses **Bloom verb rules + TF-IDF**, which work offline.
-Open **Advanced settings (optional)** in Upload & Analyze to use these additions:
+Question matching uses **local TF-IDF**. No external model downloads are needed.
+The default Bloom classification uses verb rules. To train the optional local
+TF-IDF + Logistic Regression classifier on the authored CSV, run:
 
-- **Semantic matching:** MiniLM compares meaning, so different words can still
-  match. For a fresh environment, install and download the model once:
+```bash
+python -m ml.train_model
+```
 
-  ```bash
-  python -m pip install -r requirements-semantic.txt
-  python scripts/cache_model.py
-  ```
+Open **Advanced settings (optional)** in Upload & Analyze and select
+**Use the trained local Bloom classifier when available**. The script saves its
+model and measured evaluation results in `ml/models/`. Load only trusted local
+model artifacts. The small demo holdout achieved 72.7% accuracy on 22 examples;
+this is not evidence of real-world academic accuracy.
 
-  Select **Semantic · MiniLM embeddings**. Cached models run locally on CPU.
-  If unavailable, the app shows a warning and uses TF-IDF.
+Advanced settings also contain the matching thresholds. The initial duplicate
+threshold is 0.70 and the unit-match threshold is 0.14. Higher values require
+stronger matches; adjust them for actual course material. TF-IDF can miss
+paraphrases that use different words for the same idea.
 
-- **Trained Bloom classifier:** TF-IDF + Logistic Regression learns from the
-  authored labels in `data/bloom_training_data.csv`. Train it with:
-
-  ```bash
-  python -m ml.train_model
-  ```
-
-  Then select **Use the trained local Bloom classifier when available**.
-  The script saves the model and measured evaluation results in `ml/models/`.
-  Load only trusted local model artifacts. The small demo holdout achieved 72.7%
-  accuracy on 22 examples; this is not evidence of real-world academic accuracy.
-
-- **Thresholds:** Higher values require stronger matches. Starting duplicate
-  thresholds are 0.70 for TF-IDF and 0.80 for semantic matching; unit-match
-  thresholds are 0.14 and 0.35. They need adjustment for real course material.
-
-See [evaluation](docs/evaluation.md) for the difference between rules, learned
-classification, and pretrained embeddings.
+See [evaluation](docs/evaluation.md) for the difference between verb rules and
+learned classification.
 
 ## Tests and command-line sample
 
@@ -127,12 +116,6 @@ python scripts/demo.py
 
 The demo verifies database reload and writes PDF/CSV/JSON into `reports/`.
 Each run creates a saved session and replaces the generated sample reports.
-After caching MiniLM, its separate offline integration test is:
-
-```bash
-HF_HUB_OFFLINE=1 RUN_SEMANTIC=1 python -m pytest -q -m semantic
-```
-
 See [testing](docs/testing.md) for test coverage and verification records.
 
 ## Quality score, limits, and privacy
@@ -153,8 +136,8 @@ PDFs need external OCR. Complex numbering may need manual correction. Ordinary
 
 Documents are processed locally. Raw uploads are not saved; extracted text and
 results are stored in `database/examlens.sqlite3`. Exports contain question text.
-Internet is needed for installation and optional model downloads, not for local
-analysis after setup. The default server listens on `127.0.0.1`.
+Internet is needed to install packages; analysis and local classifier training
+work offline after setup. The default server listens on `127.0.0.1`.
 
 Future work: expert-labelled evaluation data, improved document parsing, OCR,
 and measured performance on different laptops.

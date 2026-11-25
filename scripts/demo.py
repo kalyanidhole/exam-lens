@@ -17,7 +17,6 @@ from database.db import save_analysis, load_analysis
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "reports")
-    parser.add_argument("--method", choices=["tfidf", "semantic"], default="tfidf")
     parser.add_argument("--use-ml", action="store_true", help="Use a trained local Bloom model if available")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -25,7 +24,7 @@ def main():
     syllabus = ROOT / "data/sample_syllabus.txt"
     analysis = run_analysis(extract_questions(extract_text(paper.read_bytes(), paper.name)),
                             parse_syllabus(extract_text(syllabus.read_bytes(), syllabus.name)), paper.name, syllabus.name,
-                            engine=SimilarityEngine(args.method, allow_download=False), use_ml=args.use_ml)
+                            engine=SimilarityEngine(), use_ml=args.use_ml)
     save_analysis(analysis)
     assert load_analysis(analysis["id"])["summary"] == analysis["summary"]
     for extension, generate in (("csv", csv_report), ("json", json_report), ("pdf", pdf_report)):

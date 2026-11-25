@@ -28,7 +28,7 @@ flowchart TD
 | `core/document_parser.py` | Validate and read PDF, DOCX, and TXT files |
 | `core/question_extractor.py` | Recognize numbered questions, subquestions, and marks |
 | `core/bloom_classifier.py` | Estimate Bloom levels using rules or an optional trained model |
-| `core/similarity_engine.py` | Compare text using TF-IDF or optional MiniLM embeddings |
+| `core/similarity_engine.py` | Compare words and phrases using local TF-IDF |
 | `core/syllabus_mapper.py` | Parse units/topics and match questions above a threshold |
 | `core/quality_analyzer.py` | Calculate counts, distributions, observations, and the score |
 | `core/pipeline.py` | Combine the analysis steps into one result |
@@ -62,12 +62,14 @@ No raw uploaded documents are saved.
 
 ## Defaults and optional features
 
-The default uses verb rules and TF-IDF. Advanced settings expose the trained
-Bloom model, semantic matching, and thresholds. MiniLM is loaded only when needed,
-runs on CPU, and falls back to TF-IDF with a warning if unavailable. The model
-resource and embeddings are cached to avoid repeated work. Streamlit also caches
-exports. Expensive comparisons are limited to 200 questions.
+The app uses verb rules and TF-IDF. Advanced settings expose the optional local
+Bloom classifier and matching thresholds. No external pretrained model is loaded
+or downloaded. Streamlit caches the matching engine and generated exports.
+Expensive comparisons are limited to 200 questions.
 
-All processing is local. An explicit first model download obtains public files;
-it does not send uploaded text to an external AI service. This is a single-user
-prototype without authentication, cloud administration, or database migrations.
+Older saved analyses retain their original scores and method metadata. New
+comparisons of those papers use TF-IDF and its current default thresholds when
+the saved method is no longer available.
+
+All processing is local. This is a single-user prototype without authentication,
+cloud administration, or database migrations.

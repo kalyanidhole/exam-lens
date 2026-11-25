@@ -17,7 +17,11 @@ def isolated_app(monkeypatch, tmp_path):
 def test_sample_and_all_pages(monkeypatch, tmp_path):
     app = isolated_app(monkeypatch, tmp_path).run()
     assert not app.exception
-    app.button(key="dashboard_demo").click().run()
+    assert not any(b.label == "Explore sample analysis" for b in app.button)
+    app.radio(key="navigation").set_value("Upload & Analyze").run()
+    next(b for b in app.button if b.label == "Prepare sample documents").click().run()
+    next(b for b in app.button if b.label == "Analyze & save locally").click().run()
+    app.radio(key="navigation").set_value("Dashboard").run()
     assert not app.exception
     assert app.session_state["analysis"]["summary"]["total_questions"] == 34
     assert len(app.metric) >= 4
@@ -32,6 +36,8 @@ def test_prepare_analyze_sample_and_reopen(monkeypatch, tmp_path):
     app.radio(key="navigation").set_value("Upload & Analyze").run()
     next(b for b in app.button if b.label == "Prepare sample documents").click().run()
     assert not app.exception
+    assert not any("download" in c.label.lower() for c in app.checkbox)
+    assert not any(r.label == "Question and syllabus matching" for r in app.radio)
     next(b for b in app.button if b.label == "Analyze & save locally").click().run()
     assert not app.exception
     assert not app.error
@@ -52,7 +58,9 @@ def test_prepare_analyze_sample_and_reopen(monkeypatch, tmp_path):
 
 def test_editors_save_corrections_and_history(monkeypatch, tmp_path):
     app = isolated_app(monkeypatch, tmp_path).run()
-    app.button(key="dashboard_demo").click().run()
+    app.radio(key="navigation").set_value("Upload & Analyze").run()
+    next(b for b in app.button if b.label == "Prepare sample documents").click().run()
+    next(b for b in app.button if b.label == "Analyze & save locally").click().run()
     app.radio(key="navigation").set_value("Bloom Analysis").run()
     analysis = app.session_state["analysis"]
     key = f"bloom_editor_{analysis['id']}_{analysis['updated_at']}"

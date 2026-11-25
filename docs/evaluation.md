@@ -1,13 +1,12 @@
 # Methods and evaluation
 
-## Baseline NLP, learned ML and pretrained embeddings
+## Verb rules and learned ML
 
 | Approach | What it does | What it does not establish |
 |---|---|---|
 | Verb-based Bloom rules | Match configured action verbs, use the earliest cue, explain the rationale and indicate qualitative support | A verb alone cannot establish cognitive demand; rule support is not a measured probability |
 | TF-IDF cosine baseline | Weight shared words/bigrams and compare lexical vectors; use a small plural-normalization heuristic | Synonymy, conceptual equivalence and complete syllabus coverage |
 | Supervised Bloom model | Learn text/label associations through TF-IDF and Logistic Regression | Generalization beyond the small demonstration dataset or calibrated confidence |
-| Pretrained MiniLM embeddings | Encode contextual text vectors and compare cosine similarity using all-MiniLM-L6-v2 on CPU | Certain duplication, official syllabus alignment or validated academic quality |
 
 Bloom taxonomy concerns cognitive demand, not the difficulty that a particular student experiences. All automated labels are reviewable estimates. A similarity percentage is a cosine score, not a probability that the finding is correct.
 
@@ -44,9 +43,16 @@ Create        0  0  0  0  0  4
 
 ## Similarity and mapping evaluation
 
-The offline tests verify exact matches, unique pairs, ordering, no self-comparison, threshold bounds, empty vocabulary, embedding-cache behavior with a deterministic test double, actual fallback behavior and known syllabus assignments. A separate opt-in test compares the real cached model's score for an advantages/benefits paraphrase with an unrelated butterfly question. That single test is an integration check, not a benchmark.
+The offline tests verify exact matches, unique pairs, ordering, no self-comparison,
+threshold bounds, empty vocabulary, known syllabus assignments, and unassigned
+questions. Older saved method names are handled using local TF-IDF for new
+comparisons, with a warning and current thresholds.
 
-The sample's repeated supervised-learning question should be detected lexically. Its advantages/benefits paraphrase is intended to illustrate a limitation of TF-IDF and the potential benefit of embeddings. Thresholds require teacher calibration on actual course material. No precision/recall claim is made for duplicate detection or syllabus mapping because an independently annotated reference set is not available.
+The sample's repeated supervised-learning question is detected lexically. Its
+advantages/benefits paraphrase illustrates a limitation: TF-IDF may miss similar
+ideas when the wording differs. Thresholds require teacher adjustment on actual
+course material. No precision/recall claim is made for duplicate detection or
+syllabus mapping because an independently annotated reference set is unavailable.
 
 ## Heuristic quality score
 
